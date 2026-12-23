@@ -1,0 +1,71 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TNV Remote</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;max-width:760px;margin-inline:auto;font:16px system-ui;background:radial-gradient(ellipse at 50% -20%,#274d83,#0b1630 55%,#050b18) fixed;color:#eaf6ff;color-scheme:dark}
+button,input{font:inherit;color:inherit;background:#ffffff12;border:1px solid #cfe8ff35;border-radius:14px;padding:13px 10px;box-shadow:0 10px 24px #02081730}
+button{cursor:pointer;touch-action:manipulation}
+button:active{background:#2379be}button:focus-visible,input:focus-visible{outline:2px solid #65caff;outline-offset:2px}
+.r{display:flex;gap:8px;margin:8px 0}.r>*{flex:1;min-width:0}
+#state{min-height:28px;padding:2px 4px;color:#b9d1ef}
+.hint{font-size:13px;color:#afc4e0;line-height:1.45;margin:4px 2px 12px}
+#pad{height:36vh;min-height:180px;max-height:360px;border:1px solid #d5e8ff20;border-radius:22px;background:linear-gradient(145deg,#ffffff12,#ffffff06);touch-action:none;display:grid;place-items:center;opacity:.92;user-select:none;text-align:center;padding:12px}
+#keys button,#kb button,#game button{min-height:48px}
+#game .r>*{min-height:50px}
+#sendText{flex:0 0 90px}
+#text{padding-inline:14px}
+</style>
+<h2 style="margin:4px 0 2px">TNV <span style="color:#76c8ff">REMOTE</span></h2>
+<div class="hint">Scan the QR code shown by TNV OS once. Keep both devices on the same trusted Wi‑Fi. Your mobile browser must trust the PC's local certificate; never bypass a browser warning.</div>
+<div class="r"><button id="go">Connect / retry</button><button id="forget">Forget this pairing</button></div>
+<div id="state" role="status" aria-live="polite">Not connected</div>
+<div id="pad" aria-label="Touchpad">Touchpad · move to point · tap to click · two fingers to scroll</div>
+<div class="r"><button id="drag">Hold to drag</button><button id="air">Air mouse: off</button></div>
+<div class="r"><button id="gp" aria-expanded="false">Show gamepad</button></div><div id="game" hidden></div><div id="keys"></div>
+<div class="r"><input id="text" maxlength="256" placeholder="Type text, then Send" aria-label="Text to type"><button id="sendText">Send</button></div>
+<div id="kb"></div>
+<script>
+const $=i=>document.getElementById(i);let ws,connected=false,pairingPin="",reconnectToken="",forgetting=false,revokeConfirmed=false;
+const status=t=>$("state").textContent=t;
+const send=m=>{if(connected&&ws?.readyState===WebSocket.OPEN)ws.send(m)};
+try{reconnectToken=localStorage.getItem("tnvRemoteToken")||""}catch{}
+if(location.hash.startsWith("#pin="))pairingPin=decodeURIComponent(location.hash.slice(5));
+else if(/^#\d{6}$/.test(location.hash))pairingPin=location.hash.slice(1);
+if(location.hash)history.replaceState(null,"","/");
+function connect(){clearTimeout(connect.timer);if(!pairingPin&&!reconnectToken){status("Scan the QR code displayed by TNV OS to pair this phone.");return}
+ ws?.close();connected=false;status(pairingPin?"Pairing securely…":"Reconnecting securely…");const socket=new WebSocket("wss://"+location.host+"/ws");ws=socket;
+ socket.onopen=()=>socket.send(pairingPin?"pair "+pairingPin:"resume "+reconnectToken);
+ socket.onmessage=e=>{if(ws!==socket)return;if(e.data==="ok"){connected=true;status("Connected · controls are ready")}else if(e.data==="forgotten"){revokeConfirmed=true;connected=false;reconnectToken="";try{localStorage.removeItem("tnvRemoteToken")}catch{}status("Pairing forgotten on this phone and PC.")}else if(e.data.startsWith("paired:")){reconnectToken=e.data.slice(7);pairingPin="";try{localStorage.setItem("tnvRemoteToken",reconnectToken);status("Paired · connected")}catch{status("Connected, but this browser cannot save the pairing.")}}
+ else if(e.data.startsWith("error:"))status("Gamepad unavailable or command not supported.")};
+ socket.onerror=()=>{if(ws===socket)status("Secure connection failed. Check the Wi‑Fi and phone certificate trust.")};
+ socket.onclose=()=>{if(ws!==socket)return;connected=false;if(forgetting){forgetting=false;status(revokeConfirmed?"Pairing forgotten on this phone and PC.":"Removed from this phone; PC revocation was not confirmed. Use Forget paired phones in TNV OS.");revokeConfirmed=false;reconnectToken="";return}if(pairingPin){pairingPin="";status("Pairing did not complete. Check the phone certificate trust, then scan the PC QR again.");return}
+ status(reconnectToken?"Disconnected · retrying automatically":"Disconnected");if(reconnectToken)connect.timer=setTimeout(connect,3000)}}
+$("go").onclick=connect;
+$("forget").onclick=()=>{clearTimeout(connect.timer);pairingPin="";try{localStorage.removeItem("tnvRemoteToken")}catch{}if(connected){forgetting=true;revokeConfirmed=false;send("forget");status("Revoking pairing…");return}reconnectToken="";ws?.close();connected=false;status("Removed from this phone. Use Forget paired phones in TNV OS to revoke PC access.")};
+function row(box,list){const d=document.createElement("div");d.className="r";for(const[n,f]of list){const b=document.createElement("button");b.textContent=n;b.onclick=f;d.append(b)}$(box).append(d)}
+const K=(n,...v)=>[n,()=>send("k "+v.join(" "))];
+row("keys",[K("Home",17,18,36),K("Back",18,37),K("Esc",27),K("Win",91),K("Tab",9)]);
+row("keys",[K("◀",37),K("▲",38),K("▼",40),K("▶",39),K("OK",13)]);
+row("keys",[K("Vol −",174),K("Vol +",175),K("Mute",173),K("⏮",177),K("⏯",179),K("⏭",176)]);
+row("keys",[K("Copy",17,67),K("Paste",17,86),K("All",17,65),K("Alt+Tab",18,9),K("Embed",17,18,69),K("⌫",8)]);
+let shift=false;
+for(const line of["1234567890","qwertyuiop","asdfghjkl","zxcvbnm",".,:/-_@?!'"])row("kb",[...line].map(c=>[c,()=>{send("t "+(shift?c.toUpperCase():c));}]));
+row("kb",[["Shift",e=>{shift=!shift;e.target.textContent=shift?"SHIFT":"Shift"}],["Space",()=>send("t  ")],K("Enter",13)]);
+$("sendText").onclick=()=>{send("t "+$("text").value);$("text").value=""};
+let last,start,moved,fingers;const pad=$("pad");
+pad.ontouchstart=e=>{fingers=e.touches.length;last=e.touches[0];if(fingers===1){start=Date.now();moved=0}};
+pad.ontouchmove=e=>{const t=e.touches[0],x=t.clientX-last.clientX,y=t.clientY-last.clientY;last=t;moved+=Math.abs(x)+Math.abs(y);send(e.touches.length>1?"s "+Math.round(y*5):"m "+Math.round(x*1.8)+" "+Math.round(y*1.8))};
+pad.ontouchend=e=>{if(!e.touches.length&&moved<8&&Date.now()-start<300)send(fingers>1?"r":"l");if(e.touches.length){fingers=2;last=e.touches[0]}};
+$("drag").onpointerdown=()=>send("down");$("drag").onpointerup=$("drag").onpointercancel=()=>send("up");
+let air=false;$("air").onclick=async()=>{if(!air&&typeof DeviceMotionEvent!=="undefined"&&typeof DeviceMotionEvent.requestPermission==="function"){try{if(await DeviceMotionEvent.requestPermission()!=="granted"){status("Motion permission is required for air mouse.");return}}catch{status("Motion permission is unavailable.");return}}
+ air=!air;$("air").textContent="Air mouse: "+(air?"on":"off")};
+addEventListener("devicemotion",e=>{const r=e.rotationRate;if(!air||!r)return;const x=Math.round(-r.alpha*.35),y=Math.round(-r.beta*.35);if(x||y)send("m "+x+" "+y)});
+function neutral(){for(const side of["L","R"])send(`j ${side} 0 0`);for(const n of["L2","R2","A","B","X","Y","Start","Select","L1","R1","▲","▼","◀","▶"])send(`g ${n} 0`)}
+$("gp").onclick=()=>{const shown=$("game").hidden;$("game").hidden=!shown;$("gp").textContent=shown?"Hide gamepad":"Show gamepad";$("gp").setAttribute("aria-expanded",String(shown));if(!shown)neutral()};
+for(const line of[["L2","L1","R1","R2"],["▲","▼","◀","▶"],["X","Y","A","B"],["Select","Start"]]){const d=document.createElement("div");d.className="r";
+ for(const n of line){const b=document.createElement("button");b.textContent=n;b.style.touchAction="none";b.onpointerdown=()=>send("g "+n+" 1");b.onpointerup=b.onpointercancel=b.onpointerleave=()=>send("g "+n+" 0");d.append(b)}$("game").append(d)}
+const sticks=document.createElement("div");sticks.className="r";$("game").append(sticks);
+for(const side of["L","R"]){const s=document.createElement("div");s.textContent=side+" stick";s.style.cssText="aspect-ratio:1;border-radius:50%;background:#ffffff1c;touch-action:none;display:grid;place-items:center";sticks.append(s);
+ const v=n=>Math.round(Math.max(-1,Math.min(1,n))*32767),move=e=>{const r=s.getBoundingClientRect();send(`j ${side} ${v((e.clientX-r.x)/r.width*2-1)} ${v(1-(e.clientY-r.y)/r.height*2)}`)};
+ s.onpointerdown=e=>{s.setPointerCapture(e.pointerId);move(e)};s.onpointermove=e=>{if(s.hasPointerCapture(e.pointerId))move(e)};s.onpointerup=s.onpointercancel=()=>send(`j ${side} 0 0`)}
+if(pairingPin||reconnectToken)connect();else status("Scan the QR code displayed by TNV OS to pair this phone.");
+</script>

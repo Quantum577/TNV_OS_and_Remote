@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>TNVOS</AssemblyName>
+    <Version>1.0.0</Version>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework Condition="'$(TNVFrameworkDependent)' != 'true'">net8.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(TNVFrameworkDependent)' == 'true'">net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <None Update="ui.html;setup-autologon.ps1" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

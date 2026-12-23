@@ -1,0 +1,129 @@
+<!doctype html><meta charset="utf-8"><title>TNV OS</title>
+<style>
+:root{color-scheme:dark;--e:#9cc4ff33}*{box-sizing:border-box}
+body{margin:0;height:100vh;overflow:hidden;background:#061028;color:#eef6ff;font:14px "Segoe UI",sans-serif}
+#wall{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+#s{position:absolute;width:1456px;height:819px;left:50%;top:50%}
+#s [data-r]{position:absolute;margin:0}
+button,input,.g{font:inherit;color:inherit;background:#13244799;border:1px solid var(--e);border-radius:14px;backdrop-filter:blur(14px)}
+button{cursor:pointer}button:focus,button:hover{outline:2px solid #4cc3ff;box-shadow:0 0 18px #2aa8ffaa}
+i{font-family:"Segoe MDL2 Assets";font-style:normal;font-size:22px}
+.n{display:flex;align-items:center;gap:30px;padding-left:20px;background:none;border-color:transparent;backdrop-filter:none}.n.on{background:linear-gradient(90deg,#1784e8,#1b4f9c);border-color:#6cc4ff}
+.t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:15px}.t img{width:48px;height:48px}.t b{font-size:40px;line-height:48px}
+.w{text-align:left;background-size:cover;background-position:center;padding:0 12px 10px;display:flex;flex-direction:column;justify-content:end;overflow:hidden;white-space:nowrap}
+.q{white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:18px}
+.row{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;padding:6px 0;text-align:left;backdrop-filter:none}.row span{flex:1}
+.sw{width:38px;height:22px;border-radius:11px;background:#ffffff30;position:relative}.sw::after{content:"";position:absolute;width:18px;height:18px;top:2px;left:2px;border-radius:9px;background:#fff}.sw.on{background:#1794ff}.sw.on::after{left:18px}
+h2{position:absolute;margin:0;font-size:19px}
+#panel{background:#0b1834f2;padding:20px;overflow:auto;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:100px;gap:12px}#panel[hidden]{display:none}
+#panel.wizard{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:34px 48px;grid-template-columns:none;grid-auto-rows:auto}
+#panel.wizard h2{position:static;font-size:30px}
+#panel.wizard p{margin:0;color:#c6d9f4;line-height:1.55;max-width:760px}
+#panel.wizard label{display:flex;align-items:flex-start;gap:12px;line-height:1.45}
+#panel.wizard input[type=checkbox]{width:20px;height:20px;accent-color:#42b4ff;flex:none}
+#panel.wizard select{max-width:540px;padding:12px}
+#panel.wizard button{min-height:48px;padding:10px 18px}
+#remoteNotice{position:fixed;z-index:12;top:24px;right:24px;max-width:480px;padding:14px 18px;border:1px solid #78c9ff55;border-radius:14px;background:#10203aee;color:#eaf6ff;box-shadow:0 12px 32px #0008;line-height:1.45}
+#remoteNotice[hidden]{display:none}
+#remoteNotice button{margin-left:10px}
+#s.boot{animation:frost-enter 1.15s cubic-bezier(.2,.8,.2,1) both}
+@keyframes frost-enter{from{opacity:0;filter:blur(9px)}to{opacity:1;filter:blur(0)}}
+@media(prefers-reduced-motion:reduce){#s.boot{animation:none}}
+#night{position:fixed;inset:0;background:#ff8a0022;pointer-events:none;z-index:9}.fast *{backdrop-filter:none!important;box-shadow:none!important}
+</style>
+<svg id="wall" viewBox="0 0 1456 819" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="k" x2="0" y2="1"><stop stop-color="#07102b"/><stop offset=".4" stop-color="#3a4f9a"/><stop offset=".52" stop-color="#e89a8c"/><stop offset=".6" stop-color="#17274f"/><stop offset="1" stop-color="#050b1c"/></linearGradient></defs>
+<path fill="url(#k)" d="M0 0H1456V819H0z"/><circle cx="1140" cy="420" r="300" fill="#0b1a44" stroke="#bfe0ff" stroke-width="3"/>
+<path id="m" fill="#1d2f5e" d="M300 430 480 320 560 350 750 180 850 290 900 260 1010 345 1120 310 1300 420 1456 390V440H300z"/>
+<path fill="#dbe6ff" d="M680 243 750 180 815 252 778 240 760 275 738 232 712 262z"/>
+<use href="#m" opacity=".35" transform="translate(0 860) scale(1 -1)"/><path fill="#081430" d="M0 390 230 340 420 430 620 405 700 435H0zM1180 435l120-50 156-30v80z"/></svg>
+<div id="s"></div><div id="night" hidden></div><div id="remoteNotice" role="status" hidden></div>
+<script>
+const s=document.getElementById("s"),send=m=>chrome.webview.postMessage(m),$=i=>document.getElementById(i);
+const get=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},put=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}};
+let apps=[],displays=[],selectedDisplay="",followSpacedesk=false,sys={cpu:0,ram:0,used:0,size:0},tab="";
+const I=c=>`<i>&#x${c};</i>`,logo=`<svg width="34" height="32" viewBox="0 0 34 32" style="vertical-align:middle"><path fill="#38a8ff" d="M0 0h34L17 32z"/><path fill="#0a1a3c" d="M8 6h18l-3 5h-4v11l-2 4-2-4V11h-4z"/></svg>`;
+function el(r,html="",tag="div",cls="",go,box=s){const e=document.createElement(tag),[x,y,w,h]=r.split(",");e.dataset.r=r;e.className=cls;e.innerHTML=html;Object.assign(e.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});if(go)e.onclick=go;box.append(e);return e}
+const find=n=>apps.find(a=>a.name.toLowerCase()===n.toLowerCase())||apps.find(a=>a.name.toLowerCase().includes(n.toLowerCase()));
+function run(a){put("rec",[a.id,...get("rec",[]).filter(x=>x!==a.id)].slice(0,15));send("launch|"+a.id)}
+function tile(box,name,go,icon){const b=document.createElement("button");b.className="t";const t=document.createElement("span");t.textContent=name;
+ const mark=()=>{const m=document.createElement("b");m.textContent=name[0];return m};
+ if(icon){const i=new Image;i.src=icon;i.onerror=()=>i.replaceWith(mark());b.append(i,t)}else b.append(mark(),t);b.onclick=go;box.append(b);return b}
+function open(name,filter="",refresh=true){tab=name;put("lastTab",name);put("lastFilter",filter);const p=$("panel");p.hidden=false;p.classList.remove("wizard");p.textContent="";
+ if(name==="Apps"&&refresh)send("refresh-apps");
+ const act=(n,m,go)=>tile(p,n,go||(()=>send(m)));
+ if(name==="Power"){act("Lock","lock");act("Restart","restart");act("Shut down","off");act("Windows desktop","desktop");act("Exit TNV OS","exit")}
+ else if(name==="Settings"){act("Name: "+get("name","Dhruv"),0,()=>ask("name","Your name","Dhruv"));act("Edit quote",0,()=>ask("quote","Quote","Dream bigger, code greater."));
+  act("Search bar: "+get("pos","top"),0,()=>{put("pos",get("pos","top")==="top"?"bottom":"top");render()});act("Clock: "+(get("h24")?"24h":"12h"),0,()=>{put("h24",!get("h24"));render()});
+  act("Wallpaper",0,pick);act("Default wallpaper",0,()=>{put("wall","");location.reload()});
+  for(const k of["quote","status","quick","cal","note"])act((get("no"+k)?"Show ":"Hide ")+k,0,()=>{put("no"+k,!get("no"+k));render()});
+  act("Choose display",0,showSetup);act("Pair phone","pair");act("Forget paired phones","forget-remote");act("Start with Windows","startup");act("Automatic sign-in settings","autologon");act("Disable automatic sign-in","autologon-disable")}
+ else if(name==="Entertainment")for(const[n,u]of[["Netflix","netflix.com"],["YouTube","youtube.com"],["Prime Video","primevideo.com"]])act(n,"web|"+u);
+ else{const ids=name==="Recent"?get("rec",[]):name==="Favourites"?get("fav",[]):null;
+  const list=ids?ids.map(i=>apps.find(a=>a.id===i)).filter(Boolean):apps.filter(a=>a.name.toLowerCase().includes(filter));
+  list.forEach(a=>{tile(p,a.name,()=>run(a),a.icon).oncontextmenu=e=>{e.preventDefault();const f=get("fav",[]);put("fav",f.includes(a.id)?f.filter(x=>x!==a.id):[...f,a.id]);open(tab,filter)}});
+  if(!list.length)p.textContent="Nothing here yet. Right-click an app in Apps to favourite it."}
+ p.querySelector("button")?.focus()}
+function showSetup(){tab="Setup";const p=$("panel");p.hidden=false;p.className="g wizard";p.textContent="";
+ const title=document.createElement("h2");title.textContent=get("setupComplete",false)?"Choose your display":"Welcome to TNV OS";p.append(title);
+ const intro=document.createElement("p");intro.textContent="TNV OS remembers your dashboard and can move to a spacedesk display when Windows detects it. If that display is offline, TNV OS stays usable on your primary screen.";p.append(intro);
+ const select=document.createElement("select");select.setAttribute("aria-label","Choose the TNV OS display");
+ for(const d of displays){const o=document.createElement("option");o.value=d.deviceName;o.textContent=`${d.name}${d.isPrimary?" · Primary":""}${d.isSpacedesk?" · spacedesk":""}`;select.append(o)}
+ const preferred=displays.find(d=>d.deviceName===selectedDisplay)||displays.find(d=>d.isPrimary)||displays[0];if(preferred)select.value=preferred.deviceName;
+ if(!displays.length){const unavailable=document.createElement("p");unavailable.textContent="Windows has not reported a display yet. TNV OS will use the primary screen when one is available.";p.append(unavailable)}
+ p.append(select);
+ const follow=document.createElement("input");follow.type="checkbox";follow.checked=get("setupComplete",false)?followSpacedesk:true;
+ const followLabel=document.createElement("label");followLabel.append(follow,document.createTextNode("Use a spacedesk display automatically when it becomes available"));p.append(followLabel);
+ const startup=document.createElement("input");startup.type="checkbox";startup.checked=get("setupStartup",true);
+ const startupLabel=document.createElement("label");startupLabel.append(startup,document.createTextNode("Start TNV OS automatically after Windows sign-in"));p.append(startupLabel);
+ const auto=document.createElement("input");auto.type="checkbox";
+ const autoLabel=document.createElement("label");autoLabel.append(auto,document.createTextNode("I understand anyone with physical access can enter my account, and a local administrator can recover the encrypted Windows sign-in secret. Open Microsoft Autologon to configure automatic sign-in; TNV OS never receives or stores the password."));p.append(autoLabel);
+ const remote=document.createElement("p");remote.textContent="Pair TNV Remote once with the QR code. TNV creates the PC certificate automatically. Mobile browsers still require the phone to trust that local certificate; never bypass a browser warning. There is no secure browser-only way to skip that phone trust step.";p.append(remote);
+ const actions=document.createElement("div");actions.className="r";
+ const pair=document.createElement("button");pair.textContent="Pair phone";pair.onclick=()=>send("pair");
+ const finish=document.createElement("button");finish.textContent=get("setupComplete",false)?"Save display":"Finish setup";finish.onclick=()=>{put("setupComplete",true);put("setupStartup",startup.checked);send("display|"+(select.value||""));send("followSpacedesk|"+(follow.checked?"1":"0"));send("startup-enable|"+(startup.checked?"1":"0"));p.hidden=true;p.classList.remove("wizard");if(auto.checked)send("autologon-consented")};
+ actions.append(pair,finish);p.append(actions);finish.focus()}
+function ask(k,label,d){const p=$("panel");p.textContent=label+": ";const i=document.createElement("input");i.value=get(k,d);i.onkeydown=e=>{if(e.key==="Enter"){put(k,i.value);render()}};p.append(i);i.focus()}
+function pick(){const f=document.createElement("input");f.type="file";f.accept="image/*";f.onchange=async()=>{const i=await createImageBitmap(f.files[0]),c=document.createElement("canvas");c.width=1920;c.height=1080;const k=Math.max(1920/i.width,1080/i.height);c.getContext("2d").drawImage(i,(1920-i.width*k)/2,(1080-i.height*k)/2,i.width*k,i.height*k);put("wall",c.toDataURL("image/jpeg",.8));location.reload()};f.click()}
+function render(){s.textContent="";const dy=get("pos")==="bottom"?0:20;
+ el("0,0,209,819","","div","g").style.borderRadius="0";el("32,32,170,34",logo+' <span style="font-size:19px;margin-left:8px">TNV OS</span>');
+ [["E80F","Home"],["E71D","Apps"],["E768","Entertainment"],["E7FC","Gaming"],["E774","Browser"],["E81C","Recent"],["E735","Favourites"],["E713","Settings"]].forEach(([c,n],k)=>
+  el(`14,${123+k*50},188,48`,I(c)+n,"button","n"+(k?"":" on"),()=>n==="Home"?(put("lastTab","Home"),$("panel").hidden=true):n==="Gaming"?send("web|xbox.com/play"):n==="Browser"?send("web|google.com"):open(n)));
+ if(!get("nostatus"))el("15,650,186,130","","div","g").id="stat";
+ const q=el(`273,${get("pos","top")==="top"?29:772},570,44`,"","input");q.placeholder="🔍   Search anything...";q.style.padding="0 20px";q.style.zIndex=6;
+ q.onkeydown=e=>{const v=q.value.trim();if(e.key!=="Enter"||!v)return;const a=find(v);a?run(a):send("web|"+v)};
+ el("1100,38,30,30",I("E701"));el("1157,45,1,30","","div","g");el("1186,42,30,30",I("E708"));el("1248,31,120,50","").id="clock";el("1383,29,46,46",I("E77B"),"button","",()=>open("Settings")).style.borderRadius="50%";
+ el("275,110,500,50",'<span style="font-size:37px">Welcome home,</span>');const h=el("275,147,600,100","","div");h.textContent=get("name","Dhruv")+".";h.style.cssText+="font-size:80px;font-weight:700;color:#8fd0ff";
+ el("276,244,500,28",'<span style="font-size:17px">Explore. Play. Create. All in TNV OS.</span>');el("244,289,106,2").style.background="#4cb8ff";
+ if(!get("noquote")){const c=el("1037,156,128,89","","div","g");c.style.padding="12px 16px";const t=document.createElement("i");t.style.font="italic 14px Segoe UI";t.textContent=`“${get("quote","Dream bigger, code greater.")}”`;c.append(t,document.createElement("br"),"— TNV")}
+ el("244,318,300,28","✨ Your Apps","h2");
+ [["Netflix","240,145","netflix"],["YouTube","397,137","youtube"],["Chrome","548,139"],["Microsoft Store","702,142"],["Notepad","858,132"],["All Apps","1003,128"]].forEach(([n,xw,web])=>{const[x,w]=xw.split(","),a=find(n),all=n==="All Apps";
+  const b=tile(s,n,()=>all?open("Apps"):web?send(`web|${web}.com`):a?run(a):send("web|"+n),all?null:web?`https://www.${web}.com/favicon.ico`:a?.icon);
+  if(all)b.querySelector("b").innerHTML=I("E71D");b.dataset.r=1;Object.assign(b.style,{position:"absolute",left:x+"px",top:"356px",width:w+"px",height:"112px"})});
+ el("244,495,300,28","▶ Continue Watching","h2");const w=get("watch",[]);
+ [[243,250],[506,245]].forEach(([x,wd],k)=>{const v=w[k],b=el(`${x},532,${wd},150`,"","button","w",()=>send("web|"+(v?v.url:k?"youtube.com":"netflix.com")));
+  if(v)b.style.backgroundImage=`linear-gradient(transparent 40%,#000c),url(${v.img})`;b.textContent=v?"▶  "+v.title:k?"Watch something on YouTube":"Watch something on Netflix"});
+ el("769,532,396,150",`<div style="padding:22px 28px">${I("E7FC")} <b style="font-size:22px">Gaming Zone</b><p>Play with Xbox Cloud Gaming</p>Start Gaming →</div>`,"button","w",()=>send("web|xbox.com/play")).style.background="linear-gradient(110deg,#10283f,#14624a)";
+ el(`245,${690+dy},200,25`,"Quick Access","h2").style.fontSize="15px";
+ [["244,170","E774","Browser",()=>send("web|google.com")],["431,167","E713","Settings",()=>open("Settings")],["616,170","E8B7","File Explorer",()=>send("explorer")],["805,169","E7E8","Power Menu",()=>open("Power")]].forEach(([xw,c,n,go])=>{const[x,wd]=xw.split(",");el(`${x},${718+dy},${wd},44`,I(c)+n,"button","q",go)});
+ if(!get("noquick")){const c=el("1189,113,246,333",`<h2 style="position:static;font-size:15px;margin:8px 0 14px">${I("E713")}  Quick Settings</h2>`,"div","g");c.style.padding="12px 16px";
+  for(const[ic,n,key,uri]of[["E701","Wi-Fi",,"network"],["E702","Bluetooth",,"bluetooth"],["E708","Night Mode","night"],["E945","Performance Mode","fast"],["E7F4","Display",,"display"],["E767","Audio",,"sound"]]){
+   const b=document.createElement("button");b.className="row";b.innerHTML=I(ic)+`<span>${n}</span>`+(key?`<em class="sw${get(key)?" on":""}"></em>`:"›");
+   b.onclick=()=>{if(key){put(key,!get(key));render()}else send("settings|ms-settings:"+uri)};c.append(b)}}
+ el("858,37,116,32","Show Windows","button","q",()=>send("desktop"));
+ el("980,37,118,32","⏻ Exit TNV OS","button","q",()=>{if(confirm("Exit TNV OS?"))send("exit")}).style.background="#7a2233aa";
+ if(!get("nocal")){const n=new Date;el("1189,462,246,130",`<div style="padding:14px 18px">${n.toLocaleDateString("en-US",{month:"long",year:"numeric"})}<div style="font-size:48px;font-weight:300">${n.getDate()}</div>${n.toLocaleDateString("en-US",{weekday:"long"})}</div>`,"div","g")}
+ if(!get("nonote")){const t=el("1189,606,246,158","","textarea","g");t.placeholder="Notes…";t.value=get("note","");t.style.cssText+="padding:14px;resize:none;color:inherit;font:inherit";t.oninput=()=>put("note",t.value)}
+ if(get("pos")==="bottom")s.append(q);
+ const p=el("230,90,940,650","","div","g");p.id="panel";p.hidden=true;live();
+ if(get("setupComplete",false)){const saved=get("lastTab","Home");if(["Apps","Entertainment","Recent","Favourites","Settings","Power"].includes(saved))open(saved,get("lastFilter",""),false)}}
+function live(){const n=new Date;if($("clock"))$("clock").innerHTML=`<b style="font-size:20px">${n.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",hour12:!get("h24")})}</b><br>${n.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}`;
+ if($("stat"))$("stat").innerHTML=`<div style="padding:14px 18px;line-height:24px"><span style="color:#2e6">●</span> System Status<br>CPU ${sys.cpu}%<br>RAM ${sys.ram}% <progress max="100" value="${sys.ram}" style="width:80px"></progress><br>Storage ${sys.used} / ${sys.size} GB</div>`;
+ $("night").hidden=!get("night");document.body.className=get("fast")?"fast":""}
+const fit=()=>s.style.transform=`translate(-50%,-50%) scale(${Math.min(innerWidth/1456,innerHeight/819)})`;
+chrome.webview.addEventListener("message",({data:d})=>{if(d.remoteError){const n=$("remoteNotice"),text=document.createElement("span"),close=document.createElement("button");text.textContent=d.remoteError;close.textContent="Dismiss";close.onclick=()=>n.hidden=true;n.replaceChildren(text,close);n.hidden=false}if(d.apps){apps=d.apps.sort((a,b)=>a.name.localeCompare(b.name));render()}if(d.displays){displays=d.displays;selectedDisplay=d.selectedDisplay||"";followSpacedesk=!!d.followSpacedesk;if(!get("setupComplete",false))showSetup()}if(d.sys){sys=d.sys;live()}
+ if(d.watch){put("watch",[d.watch,...get("watch",[]).filter(x=>x.url!==d.watch.url)].slice(0,2));render()}});
+addEventListener("keydown",e=>{if(e.key==="Escape")$("panel").hidden=true;const a=document.activeElement;if(!e.key.startsWith("Arrow")||/INPUT|TEXTAREA/.test(a.tagName))return;
+ const r=a.getBoundingClientRect(),h=/Left|Right/.test(e.key),d=/Left|Up/.test(e.key)?-1:1;let best,min=1e9;for(const n of document.querySelectorAll($("panel").hidden?"button,input,textarea":"#panel button")){const t=n.getBoundingClientRect(),x=t.x-r.x,y=t.y-r.y,m=(h?x:y)*d,o=Math.abs(h?y:x);if(t.width&&m>5&&m+3*o<min){min=m+3*o;best=n}}if(best){e.preventDefault();best.focus()}});
+addEventListener("resize",fit);const w=get("wall","");if(w){const i=new Image;i.id="wall";i.src=w;$("wall").replaceWith(i)}
+render();fit();s.classList.add("boot");s.addEventListener("animationend",()=>s.classList.remove("boot"),{once:true});send("ready");
+</script>
