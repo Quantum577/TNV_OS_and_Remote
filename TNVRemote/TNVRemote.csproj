@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>TNVRemote</AssemblyName>
+    <Version>1.0.0</Version>
+    <TargetFramework Condition="'$(TNVFrameworkDependent)' != 'true'">net8.0</TargetFramework>
+    <TargetFramework Condition="'$(TNVFrameworkDependent)' == 'true'">net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Nefarius.ViGEm.Client" Version="1.21.256" />
+    <None Update="remote.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

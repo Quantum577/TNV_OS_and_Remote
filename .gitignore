@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+TNVOS/dist/
+TNVOS/dist-framework-dependent/
+TNVOS/Output/
+TNVOS/deps/
+*.user
+*.suo
